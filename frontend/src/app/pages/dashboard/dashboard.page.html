@@ -1,0 +1,249 @@
+<div class="dashboard-page">
+  <header class="page-header dashboard-header">
+    <div>
+      <p class="eyebrow">PERSISTA SECUREOPS · SUPERVISION</p>
+      <h1>Tableau de bord</h1>
+      <p class="muted">Vue d’ensemble de la disponibilité et des ressources supervisées.</p>
+    </div>
+    <div class="header-actions">
+      <label class="sr-only" for="history-range">Période historique</label>
+      <select id="history-range" [(ngModel)]="range" (ngModelChange)="load()">
+        <option value="24h">Dernières 24 heures</option>
+        <option value="7d">7 derniers jours</option>
+      </select>
+      <button class="button secondary" (click)="load()" [disabled]="loading()">
+        <span aria-hidden="true">↻</span>
+        {{ loading() ? 'Actualisation…' : 'Actualiser' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+  @if (loading() && !data()) {
+    <div class="panel loading-panel" role="status">Chargement du tableau de bord…</div>
+  }
+
+  @if (data(); as dashboard) {
+    <section class="summary-grid" aria-label="Indicateurs principaux">
+      <article class="summary-card">
+        <span class="summary-icon blue" aria-hidden="true">▣</span>
+        <div class="summary-copy">
+          <span class="summary-label">Hôtes disponibles</span>
+          <strong>{{ availableHosts }} <small>/ {{ activeHosts }} actifs</small></strong>
+          <span class="summary-foot">{{ unknownHosts }} inconnus ou périmés</span>
+        </div>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon green" aria-hidden="true">⌘</span>
+        <div class="summary-copy">
+          <span class="summary-label">Services disponibles</span>
+          <strong>{{ availableServices }} <small>/ {{ dashboard.services.length }}</small></strong>
+          <span class="summary-foot">{{ unknownServices }} inconnus ou périmés</span>
+        </div>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon red" aria-hidden="true">⚑</span>
+        <div class="summary-copy">
+          <span class="summary-label">Incidents actifs</span>
+          <strong>{{ dashboard.activeIncidentCount }}</strong>
+          <span class="summary-foot">Ouverts ou reconnus, toutes périodes</span>
+        </div>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon orange" aria-hidden="true">◈</span>
+        <div class="summary-copy">
+          <span class="summary-label">Incidents critiques</span>
+          <strong>{{ criticalIncidents }}</strong>
+          <span class="summary-foot">Ouverts ou reconnus</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="resource-heading">
+      <div class="panel-heading chart-heading">
+        <div>
+          <p class="section-kicker">TENDANCE</p>
+          <h2 id="resource-heading">Utilisation des ressources</h2>
+          <p class="muted">Moyenne des mesures · {{ range === '24h' ? '24 dernières heures' : '7 derniers jours' }}</p>
+        </div>
+        <div class="chart-filter">
+          <label for="host-filter">Hôte</label>
+          <select id="host-filter" [(ngModel)]="hostId" (ngModelChange)="load()">
+            <option value="">Tous les hôtes</option>
+            @for (host of dashboard.hosts; track host.id) {
+              <option [value]="host.id">{{ host.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (dashboard.metrics.length) {
+        <div class="chart-legend" aria-label="Légende du graphique">
+          <span><i class="legend cpu"></i> CPU</span>
+          <span><i class="legend ram"></i> Mémoire</span>
+          <span><i class="legend disk"></i> Disque</span>
+        </div>
+        <div class="chart-frame">
+          <div class="chart-y-labels" aria-hidden="true">
+            <span>100 %</span><span>75 %</span><span>50 %</span><span>25 %</span><span>0 %</span>
+          </div>
+          <svg class="resource-chart" viewBox="0 0 1000 200" preserveAspectRatio="none"
+            role="img" [attr.aria-label]="'Évolution du CPU, de la mémoire et du disque sur ' + (range === '24h' ? '24 heures' : '7 jours')">
+            <line class="chart-gridline" x1="0" y1="0" x2="1000" y2="0"></line>
+            <line class="chart-gridline" x1="0" y1="50" x2="1000" y2="50"></line>
+            <line class="chart-gridline" x1="0" y1="100" x2="1000" y2="100"></line>
+            <line class="chart-gridline" x1="0" y1="150" x2="1000" y2="150"></line>
+            <line class="chart-gridline" x1="0" y1="199" x2="1000" y2="199"></line>
+            <polyline class="chart-line cpu-line" [attr.points]="chartPoints('cpu_percent')"></polyline>
+            <polyline class="chart-line ram-line" [attr.points]="chartPoints('memory_percent')"></polyline>
+            <polyline class="chart-line disk-line" [attr.points]="chartPoints('disk_percent')"></polyline>
+          </svg>
+        </div>
+        <div class="chart-x-labels">
+          <span>{{ dashboard.metrics[0].bucket | date:'shortTime' }}</span>
+          @if (dashboard.metrics.length > 2) {
+            <span>{{ dashboard.metrics[middleMetricIndex].bucket | date:'shortTime' }}</span>
+          }
+          @if (dashboard.metrics.length > 1) {
+            <span>{{ dashboard.metrics[dashboard.metrics.length - 1].bucket | date:'shortTime' }}</span>
+          }
+        </div>
+      } @else {
+        <div class="empty-state chart-empty">Aucune mesure enregistrée pour cette période.</div>
+      }
+    </section>
+
+    <div class="content-grid">
+      <section class="panel data-panel" aria-labelledby="hosts-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">INVENTAIRE</p>
+            <h2 id="hosts-heading">Hôtes</h2>
+            <p class="muted">Ressources et dernière collecte</p>
+          </div>
+          <div class="panel-tools">
+            <label class="sr-only" for="host-search">Rechercher un hôte</label>
+            <input id="host-search" class="search-input" [(ngModel)]="hostSearch" placeholder="Rechercher…">
+            <a class="text-link" routerLink="/hosts">Voir tous <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hôte</th><th>Environnement</th><th>CPU</th><th>RAM</th><th>Disque</th><th>Dernière mesure</th><th>État</th></tr>
+            </thead>
+            <tbody>
+              @for (host of visibleHosts; track host.id) {
+                <tr>
+                  <td><strong>{{ host.name }}</strong><small class="cell-sub">{{ host.hostname }}</small></td>
+                  <td>{{ host.environment || '—' }}</td>
+                  <td>{{ percent(host.cpu_percent) }}</td>
+                  <td>{{ percent(host.memory_percent) }}</td>
+                  <td>{{ percent(host.disk_percent) }}</td>
+                  <td>{{ host.last_metric_at ? (host.last_metric_at | date:'short') : 'Jamais' }}</td>
+                  <td><span [ngClass]="['dashboard-status', host.host_status.toLowerCase()]">{{ statusLabel(host.host_status) }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="empty-state">Aucun hôte correspondant.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel data-panel" aria-labelledby="services-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">DISPONIBILITÉ</p>
+            <h2 id="services-heading">Services</h2>
+            <p class="muted">État du dernier contrôle</p>
+          </div>
+          <div class="panel-tools">
+            <label class="sr-only" for="service-search">Rechercher un service</label>
+            <input id="service-search" class="search-input" [(ngModel)]="serviceSearch" placeholder="Rechercher…">
+            <a class="text-link" routerLink="/services">Voir tous <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Service</th><th>Hôte</th><th>État</th><th>Réponse</th><th>Vérifié</th></tr>
+            </thead>
+            <tbody>
+              @for (service of visibleServices; track service.id) {
+                <tr>
+                  <td><strong>{{ service.name }}</strong></td>
+                  <td>{{ service.host_name }}</td>
+                  <td><span [ngClass]="['dashboard-status', service.availability_status.toLowerCase()]">{{ statusLabel(service.availability_status) }}</span></td>
+                  <td>{{ service.response_time_ms === null ? '—' : service.response_time_ms + ' ms' }}</td>
+                  <td>{{ service.last_probe_at ? (service.last_probe_at | date:'short') : 'Jamais' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="empty-state">Aucun service correspondant.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel data-panel incident-panel" aria-labelledby="incidents-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="section-kicker">SUIVI</p>
+          <h2 id="incidents-heading">Incidents récents</h2>
+          <p class="muted">Ouverts durant la période sélectionnée</p>
+        </div>
+        <a class="text-link" routerLink="/alerts/incidents">Voir tous <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Incident</th><th>Hôte / service</th><th>Sévérité</th><th>État</th><th>Ouvert le</th></tr>
+          </thead>
+          <tbody>
+            @for (incident of dashboard.incidents; track incident.id) {
+              <tr>
+                <td><strong>{{ incident.title }}</strong><small class="cell-sub">#{{ incident.id }}</small></td>
+                <td>{{ incident.service_name || incident.host_name || '—' }}</td>
+                <td><span [ngClass]="['dashboard-status', 'severity', severityClass(incident.severity)]">{{ severityLabel(incident.severity) }}</span></td>
+                <td><span [ngClass]="['dashboard-status', incident.status.toLowerCase()]">{{ statusLabel(incident.status) }}</span></td>
+                <td>{{ incident.opened_at | date:'short' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty-state">Aucun incident ouvert pendant cette période.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel activity-panel" aria-labelledby="activity-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="section-kicker">HISTORIQUE</p>
+          <h2 id="activity-heading">Activité récente</h2>
+          <p class="muted">Dernières transitions d’alerte et d’incident</p>
+        </div>
+        <a class="text-link" routerLink="/alerts/events">Voir les événements <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="incident-list">
+        @for (activity of dashboard.recentActivity; track activity.id) {
+          <article class="incident-row">
+            <span [ngClass]="['severity-dot', severityClass(activity.severity)]"></span>
+            <div>
+              <strong>{{ activity.incident_title }}</strong>
+              <small>{{ statusLabel(activity.event_type) }} · {{ activity.actor_username || 'Système' }} · {{ activity.created_at | date:'short' }}</small>
+            </div>
+            <span [ngClass]="['dashboard-status', activity.event_type.toLowerCase()]">{{ statusLabel(activity.event_type) }}</span>
+          </article>
+        } @empty {
+          <div class="empty-state">Aucune activité enregistrée.</div>
+        }
+      </div>
+    </section>
+    <p class="dashboard-footnote">Les changements d’inventaire et de règles sont réservés aux administrateurs et protégés côté API.</p>
+  }
+</div>

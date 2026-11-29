@@ -1,0 +1,17 @@
+flowchart LR
+  user["Navigateur utilisateur"]
+  agent["Agent Node.js<br/>processus hôte ou Ubuntu container"]
+  subgraph docker["Docker Compose"]
+    frontend["Frontend Angular compilé<br/>Nginx :80<br/>Hôte :127.0.0.1:8080"]
+    backend["Backend NestJS<br/>Node :3001<br/>Hôte :127.0.0.1:3001"]
+    net["Bridge network secureops"]
+  end
+  db[("PostgreSQL externe<br/>non géré par Compose")]
+  targets["Services autorisés<br/>HTTP/TCP"]
+  user -->|"HTTP"| frontend
+  frontend -->|"/api/ proxy"| backend
+  agent -->|"HTTP metrics + token hôte"| backend
+  backend -->|"SQL via pg"| db
+  backend -->|"HTTP / TCP probes"| targets
+  frontend -.-> net
+  backend -.-> net

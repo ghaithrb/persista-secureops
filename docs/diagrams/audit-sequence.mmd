@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor Admin
+  participant API as NestJS pipeline
+  participant Jwt as JwtAuthGuard / RolesGuard
+  participant Controller as Domain Controller
+  participant Interceptor as AuditInterceptor
+  participant Service as Domain Service
+  participant Audit as AuditService / AuditRepository
+  participant DB as PostgreSQL
+  Admin->>API: POST / PUT / PATCH / DELETE protégée
+  API->>Jwt: valider JWT et rôle
+  Jwt-->>API: user courant
+  API->>Controller: dispatch mutation
+  Controller->>Service: opération métier
+  Service->>DB: écriture métier
+  Service-->>Controller: succès
+  Controller-->>Interceptor: réponse réussie
+  Interceptor->>Audit: record(actor, method, resource, path, id)
+  Audit->>DB: INSERT audit_logs
+  Interceptor-->>Admin: réponse succès
+  Note over Interceptor: Auth endpoints et chemin /metrics sont exclus.
+  Note over Interceptor: Le body, mots de passe et tokens ne sont pas inclus.

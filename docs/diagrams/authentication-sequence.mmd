@@ -1,0 +1,25 @@
+sequenceDiagram
+  actor User as Administrateur / Lecteur
+  participant UI as Angular AuthService
+  participant API as AuthController
+  participant Auth as AuthService backend
+  participant Password as PasswordService
+  participant DB as PostgresRepository
+  participant Guard as JwtAuthGuard
+  User->>UI: saisir username/password
+  UI->>API: POST /auth/login
+  API->>Auth: login(username,password)
+  Auth->>DB: SELECT user/password_hash
+  Auth->>Password: verify(password,hash)
+  alt Identifiants valides
+    Auth->>DB: INSERT session avec hash du refresh
+    Auth-->>API: user, access JWT, refresh opaque
+    API-->>UI: access JWT + Set-Cookie HttpOnly refresh
+  else Identifiants invalides
+    Auth-->>API: UnauthorizedException
+    API-->>UI: 401
+  end
+  UI->>API: requête protégée + Bearer access JWT
+  API->>Guard: validate JWT
+  Guard->>DB: SELECT utilisateur courant
+  Guard-->>API: authentifié avec rôle DB

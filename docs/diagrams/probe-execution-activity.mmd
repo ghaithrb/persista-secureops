@@ -1,0 +1,19 @@
+flowchart TD
+  start([Début probe])
+  service["Charger la cible active"]
+  exists{"Service actif trouvé ?"}
+  policy["Valider allowlist et résoudre la cible"]
+  type{"Type service"}
+  http["HTTP request avec timeout 10 s"]
+  tcp["TCP socket avec timeout 5 s"]
+  classify["Classer UP / DOWN / ERROR"]
+  save["Persister probe_results"]
+  alerts["Évaluer alertes disponibilité"]
+  fail["404 si service absent"]
+  done([Fin])
+  start --> service --> exists
+  exists -- Non --> fail --> done
+  exists -- Oui --> policy --> type
+  type -- HTTP --> http --> classify
+  type -- TCP --> tcp --> classify
+  classify --> save --> alerts --> done

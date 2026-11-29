@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph host["Machine Docker / Windows"]
+    subgraph compose["Docker Compose, bridge secureops"]
+      ui["frontend container<br/>Nginx :80"]
+      api["api container<br/>Nest :3001"]
+    end
+    demos["Demo containers<br/>HTTP 4000, TCP 4001<br/>published only 127.0.0.1"]
+    agent["Optional Ubuntu agent container<br/>separate docker run"]
+  end
+  winagent["Windows Node.js agent process"]
+  pg[("External PostgreSQL<br/>host port 5433")]
+  ui -->|"127.0.0.1:8080"| user["Browser"]
+  api -->|"127.0.0.1:3001"| user
+  ui -->|"/api/ -> api:3001"| api
+  api -->|"SQL; host.docker.internal:5433"| pg
+  api -->|"host.docker.internal:4000/4001"| demos
+  agent -->|"internal API URL"| api
+  winagent -->|"API URL from host"| api

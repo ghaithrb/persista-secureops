@@ -1,0 +1,67 @@
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+**/coverage/
+**/.angular/
+**/.cache/
+*.tsbuildinfo
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+.npmrc
+.npmrc.*
+!.npmrc.example
+**/credentials.json
+**/credentials.*.json
+**/secrets.json
+**/service-account*.json
+**/.aws/
+**/.azure/
+**/.gcloud/
+**/.kube/
+**/.docker/
+**/id_rsa
+**/id_rsa.*
+**/id_ed25519
+**/id_ed25519.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.ppk
+*.gpg
+*.jks
+*.keystore
+
+# Local database snapshots and backups
+*.dump
+*.backup
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+
+# Logs and local Compose overrides
+logs/
+*.log
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+
+# Personal or machine-specific reports; review before publishing
+/docs/compte rendu Semaine 1 ghaith riabi.docx
+/docs/PERSISTA_SECUREOPS_CONCEPTION_TECHNIQUE.docx
+/docs/RAPPORT_DOCKER_PERSISTA_SECUREOPS.docx
+/docs/RAPPORT_DOCKER_PERSISTA_SECUREOPS.md
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

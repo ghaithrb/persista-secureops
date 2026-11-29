@@ -1,0 +1,41 @@
+flowchart TB
+  client["HTTP client / agent"]
+  guards["Global JWT guard + RolesGuard<br/>HostAgentGuard ciblé"]
+  auth["AuthModule<br/>AuthController / AuthService"]
+  users["UsersModule<br/>UsersController / UsersService"]
+  hosts["HostsModule<br/>HostsController / HostsService / HostsRepository"]
+  services["ServicesModule<br/>ServicesController / ServicesService / ServicesRepository"]
+  metrics["MetricsModule<br/>MetricsController / MetricsService / MetricsRepository"]
+  probes["ProbesModule<br/>ProbesController / ProbesService / ProbesRepository"]
+  scheduler["ProbeSchedulerService<br/>@Interval(5000)"]
+  alerts["AlertsModule<br/>AlertsController / AlertsService"]
+  audit["AuditModule<br/>AuditInterceptor / AuditRepository"]
+  dashboard["DashboardModule<br/>DashboardController / Service / Repository"]
+  health["HealthModule<br/>HealthController"]
+  pg["PostgresRepository / pg Pool"]
+  db[("PostgreSQL")]
+  client --> guards
+  guards --> auth
+  guards --> users
+  guards --> hosts
+  guards --> services
+  guards --> metrics
+  guards --> probes
+  guards --> alerts
+  guards --> audit
+  guards --> dashboard
+  guards --> health
+  scheduler --> probes
+  probes --> alerts
+  metrics --> alerts
+  auth --> pg
+  users --> pg
+  hosts --> pg
+  services --> pg
+  metrics --> pg
+  probes --> pg
+  alerts --> pg
+  audit --> pg
+  dashboard --> pg
+  health --> pg
+  pg --> db

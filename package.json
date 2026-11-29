@@ -1,0 +1,19 @@
+{
+  "name": "persista-secureops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Persista SecureOps agent and monorepo scripts",
+  "scripts": {
+    "agent": "node agent/secureops-agent.js",
+    "backend:build": "npm --prefix backend run build",
+    "backend:dev": "npm --prefix backend run start:dev",
+    "backend:e2e": "npm --prefix backend run test:e2e",
+    "frontend:build": "npm --prefix frontend run build",
+    "frontend:dev": "npm --prefix frontend start",
+    "test": "npm --prefix backend test && npm --prefix frontend test"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "systeminformation": "^5.33.18"
+  }
+}

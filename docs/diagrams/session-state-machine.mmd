@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> Active: login / session refresh créée
+  Active --> Rotated: refresh valide / ancien hash supprimé
+  Rotated --> Active: nouveau refresh hash persisté
+  Active --> Revoked: logout / session supprimée
+  Active --> Expired: expires_at atteint
+  Rotated --> Revoked: logout avec nouveau token
+  Rotated --> Expired: expires_at atteint
+  Revoked --> [*]
+  Expired --> [*]
+  note right of Active
+    Le JWT access est indépendant et possède
+    sa propre expiration. Révocation immédiate
+    du JWT après logout non observée.
+  end note

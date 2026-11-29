@@ -1,0 +1,16 @@
+flowchart TD
+  request["Requête HTTP"]
+  filter{"Méthode POST/PUT/PATCH/DELETE<br/>et route non exclue ?"}
+  next["Continuer sans audit"]
+  handler["Exécuter le handler"]
+  success{"Handler a-t-il réussi ?"}
+  record["Enregistrer actor, action,<br/>resource, id, path"]
+  skip["Pas d'enregistrement via concatMap"]
+  db["INSERT audit_logs"]
+  response["Retourner la réponse"]
+  request --> filter
+  filter -- Non --> next --> handler
+  filter -- Oui --> handler
+  handler --> success
+  success -- Non / erreur --> skip
+  success -- Oui --> record --> db --> response

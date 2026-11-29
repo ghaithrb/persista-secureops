@@ -1,0 +1,118 @@
+erDiagram
+  HOSTS {
+    bigint id PK
+    varchar name
+    varchar hostname UK
+    varchar ip_address
+    varchar environment
+    text description
+    boolean is_active
+    char agent_token_hash
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  SERVICES {
+    bigint id PK
+    bigint host_id FK
+    varchar name
+    varchar service_type
+    varchar target
+    integer port
+    jsonb labels
+    integer check_interval_seconds
+    boolean is_active
+  }
+  PROBE_RESULTS {
+    bigint id PK
+    bigint service_id FK
+    varchar status
+    integer response_time_ms
+    integer status_code
+    text error_message
+    timestamptz checked_at
+  }
+  USERS {
+    bigint id PK
+    varchar username UK
+    text password_hash
+    varchar role
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  SESSIONS {
+    bigint id PK
+    bigint user_id FK
+    char token_hash UK
+    timestamptz expires_at
+    timestamptz created_at
+  }
+  METRIC_SAMPLES {
+    bigint id PK
+    bigint host_id FK
+    numeric cpu_percent
+    numeric memory_percent
+    numeric disk_percent
+    jsonb disk_details
+    varchar availability_status
+    timestamptz sampled_at
+  }
+  ALERT_RULES {
+    bigint id PK
+    bigint service_id FK
+    bigint host_id FK
+    varchar name
+    varchar rule_type
+    varchar condition_type
+    integer threshold
+    varchar severity
+    boolean is_active
+    integer cooldown_seconds
+  }
+  INCIDENTS {
+    bigint id PK
+    bigint rule_id FK
+    bigint service_id FK
+    bigint host_id FK
+    varchar title
+    text description
+    varchar severity
+    varchar status
+    integer occurrence_count
+    timestamptz opened_at
+    timestamptz last_seen_at
+    timestamptz acknowledged_at
+    timestamptz resolved_at
+    timestamptz last_alert_at
+  }
+  ALERT_EVENTS {
+    bigint id PK
+    bigint incident_id FK
+    bigint rule_id FK
+    bigint actor_user_id FK
+    varchar event_type
+    text message
+    timestamptz created_at
+  }
+  AUDIT_LOGS {
+    bigint id PK
+    bigint actor_user_id FK
+    varchar actor_username
+    varchar actor_role
+    varchar action
+    varchar resource
+    varchar resource_id
+    text request_path
+    timestamptz created_at
+  }
+  HOSTS ||--o{ SERVICES : "CASCADE"
+  HOSTS ||--o{ METRIC_SAMPLES : "CASCADE"
+  SERVICES ||--o{ PROBE_RESULTS : "CASCADE"
+  SERVICES o|--o{ ALERT_RULES : "service target"
+  HOSTS o|--o{ ALERT_RULES : "host target, CASCADE"
+  ALERT_RULES o|--o{ INCIDENTS : "SET NULL"
+  SERVICES o|--o{ INCIDENTS : "SET NULL"
+  HOSTS o|--o{ INCIDENTS : "SET NULL"
+  INCIDENTS ||--o{ ALERT_EVENTS : "CASCADE"
+  USERS ||--o{ SESSIONS : "CASCADE"
+  USERS o|--o{ ALERT_EVENTS : "SET NULL"
+  USERS o|--o{ AUDIT_LOGS : "SET NULL"

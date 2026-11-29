@@ -1,0 +1,29 @@
+flowchart TB
+  subgraph http["Entrée HTTP NestJS"]
+    main["main.ts<br/>ValidationPipe / CORS / Swagger"]
+    jwt["JwtAuthGuard"]
+    roles["RolesGuard"]
+    agent["HostAgentGuard"]
+    audit["AuditInterceptor"]
+    filter["HttpExceptionFilter"]
+  end
+  subgraph domains["Modules de domaine"]
+    controllers["Controllers<br/>auth, users, hosts, services,<br/>metrics, probes, alerts, audit,<br/>dashboard, health"]
+    services["Services métier<br/>Auth, Hosts, Services, Metrics,<br/>Probes, Alerts, Audit, Dashboard"]
+    scheduler["ProbeSchedulerService"]
+    repos["Repositories<br/>hosts, services, metrics, probes,<br/>dashboard, audit"]
+  end
+  pg["PostgresRepository"]
+  pool["pg Pool"]
+  db[("PostgreSQL")]
+  main --> jwt --> roles
+  jwt --> agent
+  roles --> controllers
+  controllers --> services
+  scheduler --> services
+  services --> repos
+  services --> pg
+  repos --> pg
+  pg --> pool --> db
+  audit -.-> services
+  filter -.-> controllers

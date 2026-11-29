@@ -1,0 +1,20 @@
+flowchart LR
+  subgraph clients["Clients"]
+    browser["Navigateur<br/>Angular standalone"]
+    win["Agent Node.js<br/>Windows (manuel)"]
+    ubuntu["Agent Node.js<br/>Ubuntu 24.04 container"]
+  end
+  subgraph compose["Docker Compose : réseau secureops"]
+    nginx["Frontend container<br/>Nginx :80"]
+    api["API container<br/>NestJS :3001"]
+  end
+  db[("PostgreSQL externe<br/>host port 5433")]
+  targets["Cibles autorisées<br/>HTTP / TCP"]
+  browser -->|"HTTP localhost:8080"| nginx
+  nginx -->|"/api/* proxy, HTTP"| api
+  win -->|"POST metrics, Bearer host token"| api
+  ubuntu -->|"HTTP interne réseau Compose"| api
+  api -->|"SQL / pg"| db
+  api -->|"sondes HTTP ou sockets TCP"| targets
+  api -->|"persist probes, métriques, alertes"| db
+  api -->|"JWT + rôle"| browser

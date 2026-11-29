@@ -1,0 +1,52 @@
+flowchart LR
+  admin["Administrateur<br/>ADMIN"]
+  reader["Lecteur<br/>READ_ONLY"]
+  agent["Agent de supervision"]
+  target["Service HTTP/TCP supervisé"]
+  api["Persista SecureOps"]
+  subgraph usecases["Cas d'utilisation réellement exposés"]
+    login(["Se connecter"])
+    logout(["Se déconnecter"])
+    refresh(["Renouveler la session"])
+    users(["Gérer les utilisateurs et rôles"])
+    hosts(["Gérer les hôtes"])
+    token(["Émettre le token propre à un hôte"])
+    services(["Gérer les services"])
+    metrics(["Envoyer les métriques"])
+    dashboard(["Consulter le tableau de bord"])
+    history(["Consulter l'historique métrique"])
+    rules(["Gérer les règles d'alerte"])
+    probe(["Exécuter une sonde"])
+    results(["Consulter les résultats des sondes"])
+    incidents(["Consulter les incidents"])
+    ack(["Reconnaître un incident"])
+    resolve(["Résoudre un incident"])
+    audit(["Consulter le journal d'audit"])
+    health(["Vérifier la santé API/DB"])
+  end
+  admin --> login
+  reader --> login
+  admin --> logout
+  reader --> logout
+  admin --> refresh
+  reader --> refresh
+  admin --> users
+  admin --> hosts
+  admin --> token
+  admin --> services
+  admin --> rules
+  admin --> probe
+  admin --> ack
+  admin --> resolve
+  admin --> audit
+  reader --> dashboard
+  admin --> dashboard
+  reader --> history
+  admin --> history
+  reader --> results
+  admin --> results
+  reader --> incidents
+  admin --> incidents
+  agent --> metrics
+  target --> probe
+  api --> health

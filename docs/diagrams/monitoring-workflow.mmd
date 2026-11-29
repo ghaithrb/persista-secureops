@@ -1,0 +1,21 @@
+flowchart LR
+  agent["Agent Node.js"]
+  collect["systeminformation<br/>CPU / RAM / disques"]
+  ingest["MetricsController<br/>HostAgentGuard"]
+  metricservice["MetricsService<br/>validation + disk max"]
+  metricsdb[("metric_samples")]
+  metricrules["AlertsService<br/>seuil CPU/RAM/DISK"]
+  scheduler["ProbeSchedulerService<br/>tick 5 s"]
+  probes["ProbesService<br/>HTTP/TCP + allowlist"]
+  probedb[("probe_results")]
+  availability["AlertsService<br/>échecs consécutifs"]
+  incidents[("incidents / alert_events")]
+  dashboard["Dashboard API"]
+  ui["Angular Dashboard"]
+  agent --> collect --> ingest --> metricservice --> metricsdb
+  metricservice --> metricrules --> incidents
+  scheduler --> probes --> probedb
+  probes --> availability --> incidents
+  metricsdb --> dashboard
+  probedb --> dashboard
+  incidents --> dashboard --> ui

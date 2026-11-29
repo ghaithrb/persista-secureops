@@ -1,0 +1,23 @@
+flowchart TB
+  bootstrap["app.ts / app.config.ts"]
+  routes["app.routes.ts"]
+  guard["authenticatedGuard / adminGuard"]
+  shell["AppShellLayout"]
+  login["LoginPage"]
+  dashboard["DashboardPage<br/>signals, loading/error"]
+  data["DataPage<br/>route metadata / generic CRUD"]
+  auth["AuthService<br/>signal + in-memory access token"]
+  interceptor["authInterceptor<br/>Bearer + refresh retry"]
+  api["ApiService"]
+  backend["NestJS /api/v1"]
+  bootstrap --> routes
+  routes --> login
+  routes --> guard --> shell
+  shell --> dashboard
+  shell --> data
+  dashboard --> api
+  data --> api
+  login --> auth
+  guard --> auth
+  auth --> api
+  api --> interceptor --> backend

@@ -1,0 +1,25 @@
+flowchart TD
+  start([Nouvelle probe ou métrique])
+  kind{"Origine"}
+  service["Charger règles disponibilité actives"]
+  history["Lire les N résultats récents"]
+  failures{"N échecs consécutifs ?"}
+  metric["Comparer la valeur CPU/RAM/DISK au seuil"]
+  exceeded{"Seuil atteint ?"}
+  active["Chercher incident actif sous transaction"]
+  cooldown{"Incident actif et cooldown expiré ?"}
+  create["Créer OPEN + événement TRIGGERED"]
+  repeat["Incrémenter occurrence + événement REPEATED"]
+  resolve["Résoudre incident actif + événement RESOLVED"]
+  finish([Fin])
+  start --> kind
+  kind -- Probe --> service --> history --> failures
+  failures -- Oui --> active
+  failures -- Non --> finish
+  kind -- Métrique --> metric --> exceeded
+  exceeded -- Oui --> active
+  exceeded -- Non --> resolve --> finish
+  active --> cooldown
+  cooldown -- Aucun incident --> create --> finish
+  cooldown -- Expiré --> repeat --> finish
+  cooldown -- Non expiré --> finish

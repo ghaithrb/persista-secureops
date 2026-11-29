@@ -1,0 +1,26 @@
+sequenceDiagram
+  participant Scheduler as ProbeSchedulerService
+  participant Probes as ProbesService
+  participant Policy as ProbeTargetPolicyService
+  participant Target as Service cible
+  participant Repo as ProbesRepository
+  participant Alerts as AlertsService
+  participant DB as PostgreSQL
+  Scheduler->>DB: SELECT services actifs
+  Scheduler->>Scheduler: déterminer échéance (intervalle min 60 s)
+  Scheduler->>Probes: run(serviceId)
+  Probes->>Repo: findActiveTarget
+  Probes->>Policy: resolveAuthorized(type,target,port)
+  alt HTTP
+    Policy-->>Probes: adresse autorisée + URL
+    Probes->>Target: requête HTTP, timeout 10 s
+    Target-->>Probes: status code / erreur
+  else TCP
+    Policy-->>Probes: adresse autorisée + port
+    Probes->>Target: Socket.connect, timeout 5 s
+    Target-->>Probes: connecté / erreur / timeout
+  end
+  Probes->>Repo: save UP/DOWN/ERROR
+  Repo->>DB: INSERT probe_results
+  Probes->>Alerts: evaluateServiceAlerts
+  Alerts->>DB: évaluer séquence d'échecs / incident

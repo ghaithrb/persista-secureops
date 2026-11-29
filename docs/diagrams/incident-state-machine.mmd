@@ -1,0 +1,11 @@
+stateDiagram-v2
+  [*] --> OPEN: règle déclenchée / incident créé
+  OPEN --> ACKNOWLEDGED: action ADMIN acknowledge
+  OPEN --> RESOLVED: récupération automatique ou résolution ADMIN
+  ACKNOWLEDGED --> RESOLVED: récupération automatique ou résolution ADMIN
+  RESOLVED --> [*]
+  note right of OPEN
+    Incidents actifs : OPEN, ACKNOWLEDGED.
+    Une nouvelle occurrence peut incrémenter
+    occurrence_count après expiration cooldown.
+  end note

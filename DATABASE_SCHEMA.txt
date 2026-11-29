@@ -1,0 +1,215 @@
+PERSISTA SECUREOPS - POSTGRESQL DATABASE SCHEMA
+================================================
+Verified from the live database in a READ ONLY transaction.
+PostgreSQL 17.11 | Database: persista_secureops | Schema: public
+Application tables: 10 | Columns: 89 | PK: 10 | FK: 13
+Indexes: 24 | CHECK constraints: 20 | UNIQUE constraints: 3
+
+Legend:
+  PK = primary key
+  FK = foreign key
+  UQ = unique constraint (excluding PK)
+  AUTO = BIGINT with nextval(sequence) default (BIGSERIAL behavior)
+  NN = NOT NULL
+  NULL = nullable
+
+TABLE: ALERT_EVENTS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  incident_id        BIGINT NN                              |
+| FK  rule_id            BIGINT NULL                            |
+| FK  actor_user_id      BIGINT NULL                            |
+|     event_type         VARCHAR(20) NN                         |
+|     message            TEXT NN                                |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+TABLE: ALERT_RULES
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  service_id         BIGINT NULL                            |
+|     name               VARCHAR(150) NN                       |
+|     rule_type          VARCHAR(30) NN DEFAULT 'AVAILABILITY'  |
+|     condition_type     VARCHAR(40) NN                         |
+|                         DEFAULT 'CONSECUTIVE_FAILURES'        |
+|     threshold          INTEGER NN DEFAULT 3                   |
+|     severity           VARCHAR(20) NN DEFAULT 'WARNING'        |
+|     is_active          BOOLEAN NN DEFAULT true                |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
+|     updated_at         TIMESTAMPTZ NN DEFAULT now()            |
+| FK  host_id            BIGINT NULL                            |
+|     cooldown_seconds   INTEGER NN DEFAULT 300                 |
++--------------------------------------------------------------+
+
+TABLE: AUDIT_LOGS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  actor_user_id      BIGINT NULL                            |
+|     actor_username     VARCHAR(80) NULL                       |
+|     actor_role         VARCHAR(20) NULL                        |
+|     action             VARCHAR(10) NN                         |
+|     resource           VARCHAR(120) NN                        |
+|     resource_id        VARCHAR(80) NULL                       |
+|     request_path       TEXT NN                                |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+TABLE: HOSTS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+|     name               VARCHAR(100) NN                       |
+| UQ  hostname           VARCHAR(255) NN                       |
+|     ip_address         VARCHAR(45) NULL                       |
+|     environment        VARCHAR(50) NN DEFAULT 'development'    |
+|     description        TEXT NULL                              |
+|     is_active          BOOLEAN NN DEFAULT true                |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
+|     updated_at         TIMESTAMPTZ NN DEFAULT now()            |
+|     agent_token_hash   CHAR(64) NULL                          |
++--------------------------------------------------------------+
+
+TABLE: INCIDENTS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  rule_id            BIGINT NULL                            |
+| FK  service_id         BIGINT NULL                            |
+| FK  host_id            BIGINT NULL                            |
+|     title              VARCHAR(200) NN                       |
+|     description        TEXT NULL                              |
+|     severity           VARCHAR(20) NN DEFAULT 'WARNING'        |
+|     status             VARCHAR(20) NN DEFAULT 'OPEN'           |
+|     occurrence_count   INTEGER NN DEFAULT 1                   |
+|     opened_at          TIMESTAMPTZ NN DEFAULT now()            |
+|     last_seen_at       TIMESTAMPTZ NN DEFAULT now()            |
+|     acknowledged_at    TIMESTAMPTZ NULL                       |
+|     resolved_at        TIMESTAMPTZ NULL                       |
+|     last_alert_at      TIMESTAMPTZ NULL                       |
++--------------------------------------------------------------+
+
+TABLE: METRIC_SAMPLES
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  host_id            BIGINT NN                              |
+|     cpu_percent        NUMERIC(5,2) NN                        |
+|     memory_percent     NUMERIC(5,2) NN                        |
+|     disk_percent       NUMERIC(5,2) NN                        |
+|     disk_details       JSONB NN DEFAULT '[]'::jsonb            |
+|     availability_status VARCHAR(16) NN DEFAULT 'UP'            |
+|     sampled_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+TABLE: PROBE_RESULTS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  service_id         BIGINT NN                              |
+|     status             VARCHAR(20) NN                         |
+|     response_time_ms   INTEGER NULL                           |
+|     status_code        INTEGER NULL                           |
+|     error_message      TEXT NULL                              |
+|     checked_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+TABLE: SERVICES
++--------------------------------------------------------------+
+| PK  id                  BIGINT AUTO NN                       |
+| FK  host_id             BIGINT NN                             |
+|     name                VARCHAR(100) NN                      |
+|     service_type        VARCHAR(10) NN                       |
+|     target              VARCHAR(500) NN                      |
+|     port                INTEGER NULL                          |
+|     labels              JSONB NN DEFAULT '{}'::jsonb          |
+|     check_interval_seconds INTEGER NN DEFAULT 60              |
+|     is_active           BOOLEAN NN DEFAULT true               |
+|     created_at          TIMESTAMPTZ NN DEFAULT now()           |
+|     updated_at          TIMESTAMPTZ NN DEFAULT now()           |
++--------------------------------------------------------------+
+
+TABLE: SESSIONS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| FK  user_id            BIGINT NN                              |
+| UQ  token_hash         CHAR(64) NN                            |
+|     expires_at         TIMESTAMPTZ NN                         |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+TABLE: USERS
++--------------------------------------------------------------+
+| PK  id                 BIGINT AUTO NN                        |
+| UQ  username           VARCHAR(80) NN                         |
+|     password_hash      TEXT NN                                |
+|     role               VARCHAR(20) NN DEFAULT 'READ_ONLY'      |
+|     created_at         TIMESTAMPTZ NN DEFAULT now()            |
+|     updated_at         TIMESTAMPTZ NN DEFAULT now()            |
++--------------------------------------------------------------+
+
+FOREIGN KEY CONSTRAINT NAMES (catalog-exact)
+============================================
+alert_events_actor_user_id_fkey
+alert_events_incident_id_fkey
+alert_events_rule_id_fkey
+alert_rules_host_id_fkey
+alert_rules_service_id_fkey
+audit_logs_actor_user_id_fkey
+incidents_host_id_fkey
+incidents_rule_id_fkey
+incidents_service_id_fkey
+metric_samples_host_id_fkey
+probe_results_service_id_fkey
+services_host_id_fkey
+sessions_user_id_fkey
+
+CONFIRMED RELATIONSHIPS
+=======================
+Cardinality format: PARENT (1) -> CHILD (0..*) unless noted.
+Each item is confirmed by an active PostgreSQL FOREIGN KEY.
+
+USERS       (1) -> (0..*) SESSIONS       via sessions.user_id
+  Referenced PK: users.id | ON DELETE CASCADE
+USERS       (0..1) -> (0..*) ALERT_EVENTS via alert_events.actor_user_id
+  Referenced PK: users.id | nullable FK | ON DELETE SET NULL
+USERS       (0..1) -> (0..*) AUDIT_LOGS   via audit_logs.actor_user_id
+  Referenced PK: users.id | nullable FK | ON DELETE SET NULL
+
+HOSTS       (1) -> (0..*) SERVICES       via services.host_id
+  Referenced PK: hosts.id | ON DELETE CASCADE
+HOSTS       (1) -> (0..*) METRIC_SAMPLES via metric_samples.host_id
+  Referenced PK: hosts.id | ON DELETE CASCADE
+HOSTS       (0..1) -> (0..*) ALERT_RULES via alert_rules.host_id
+  Referenced PK: hosts.id | nullable FK | ON DELETE CASCADE
+HOSTS       (0..1) -> (0..*) INCIDENTS   via incidents.host_id
+  Referenced PK: hosts.id | nullable FK | ON DELETE SET NULL
+
+SERVICES    (1) -> (0..*) PROBE_RESULTS  via probe_results.service_id
+  Referenced PK: services.id | ON DELETE CASCADE
+SERVICES    (0..1) -> (0..*) ALERT_RULES via alert_rules.service_id
+  Referenced PK: services.id | nullable FK | ON DELETE CASCADE
+SERVICES    (0..1) -> (0..*) INCIDENTS   via incidents.service_id
+  Referenced PK: services.id | nullable FK | ON DELETE SET NULL
+
+ALERT_RULES (0..1) -> (0..*) INCIDENTS   via incidents.rule_id
+  Referenced PK: alert_rules.id | nullable FK | ON DELETE SET NULL
+ALERT_RULES (0..1) -> (0..*) ALERT_EVENTS via alert_events.rule_id
+  Referenced PK: alert_rules.id | nullable FK | ON DELETE SET NULL
+INCIDENTS   (1) -> (0..*) ALERT_EVENTS  via alert_events.incident_id
+  Referenced PK: incidents.id | ON DELETE CASCADE
+
+RELATIONSHIP SUMMARY
+====================
+Confirmed foreign-key relationships: 13
+Many-to-many junction tables: 0
+Tables without FK relationships: 0
+Tables with the most neighboring tables (4 each):
+  alert_rules, hosts, incidents, services
+
+CONSTRAINT AND INDEX SUMMARY
+============================
+Primary keys: 10
+Foreign keys: 13
+UNIQUE constraints (excluding PK): 3
+CHECK constraints: 20
+Indexes (including indexes backing PK and UNIQUE): 24
+Sequences for BIGSERIAL-style ids: 10
+
+This file documents schema metadata only. It contains no row data, passwords,
+tokens, connection credentials, or other secret values.

@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor User as Administrateur / Lecteur
+  participant UI as DashboardPage
+  participant Api as ApiService / authInterceptor
+  participant Controller as DashboardController
+  participant Service as DashboardService
+  participant Repo as DashboardRepository
+  participant DB as PostgreSQL
+  User->>UI: ouvrir dashboard / choisir range et host
+  UI->>Api: GET /api/v1/dashboard?range=...&host_id=...
+  Api->>Controller: requête + Bearer JWT
+  Controller->>Service: getDashboard(DashboardQueryDto)
+  Service->>Repo: lire hôtes, services, mesures, incidents, activité
+  Repo->>DB: SELECT agrégats et dernières mesures
+  DB-->>Repo: lignes de dashboard
+  Repo-->>Service: données de synthèse
+  Service-->>Controller: dashboard view model
+  Controller-->>UI: dataView(summary)
+  UI-->>User: état, statuts, métriques et incidents

@@ -1,0 +1,22 @@
+flowchart LR
+  browser["Angular client"]
+  jwt["JwtAuthGuard<br/>signature/expiration + utilisateur DB"]
+  role["RolesGuard<br/>ADMIN / READ_ONLY"]
+  cookie["Refresh cookie<br/>HttpOnly, SameSite=Strict, Secure prod"]
+  sessions[("sessions<br/>hash refresh token")]
+  agent["Monitoring Agent"]
+  hostguard["HostAgentGuard<br/>hash bearer + host actif"]
+  hostdb[("hosts.agent_token_hash")]
+  probe["Probe create/run"]
+  policy["ProbeTargetPolicyService<br/>allowlist host:port + résolution"]
+  dto["ValidationPipe + DTO<br/>whitelist / forbidNonWhitelisted"]
+  audit["AuditInterceptor<br/>métadonnées mutations"]
+  filter["HttpExceptionFilter<br/>sanitise 500"]
+  db[("PostgreSQL")]
+  browser --> jwt --> role --> dto
+  browser --> cookie --> sessions
+  agent --> hostguard --> hostdb
+  dto --> db
+  role --> audit --> db
+  dto --> filter
+  probe --> policy

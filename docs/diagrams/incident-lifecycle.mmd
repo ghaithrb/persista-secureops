@@ -1,0 +1,24 @@
+sequenceDiagram
+  participant Probe as ProbesService
+  participant Metrics as MetricsService
+  participant Alerts as AlertsService
+  participant DB as PostgreSQL
+  actor Admin
+  Probe->>Alerts: evaluateServiceAlerts(serviceId,result)
+  Alerts->>DB: lire probes récents selon threshold
+  alt échecs consécutifs suffisants et aucun incident actif
+    Alerts->>DB: transaction INSERT incident OPEN
+    Alerts->>DB: INSERT alert_event TRIGGERED
+  else incident actif et cooldown expiré
+    Alerts->>DB: occurrence_count++, event REPEATED
+  else incident actif et cooldown non expiré
+    Alerts->>DB: last_seen_at/description actualisés
+  end
+  Admin->>Alerts: acknowledgeIncident (ADMIN)
+  Alerts->>DB: OPEN -> ACKNOWLEDGED + event
+  alt Probe UP ou métrique sous le seuil
+    Alerts->>DB: incident actif -> RESOLVED + event
+  else Action manuelle ADMIN
+    Admin->>Alerts: resolveIncident
+    Alerts->>DB: OPEN/ACKNOWLEDGED -> RESOLVED + event
+  end

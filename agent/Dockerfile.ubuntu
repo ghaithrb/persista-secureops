@@ -1,0 +1,18 @@
+FROM node:24-alpine AS agent-dependencies
+
+WORKDIR /opt/secureops-agent
+RUN npm install --omit=dev systeminformation
+
+FROM ubuntu:24.04
+
+COPY --from=agent-dependencies /usr/local/bin/node /usr/local/bin/node
+COPY --from=agent-dependencies /lib/ld-musl-x86_64.so.1 /lib/ld-musl-x86_64.so.1
+COPY --from=agent-dependencies /usr/lib/libgcc_s.so.1 /usr/lib/
+COPY --from=agent-dependencies /usr/lib/libstdc++.so.6* /usr/lib/
+COPY --from=agent-dependencies /opt/secureops-agent /opt/secureops-agent
+COPY secureops-agent.js /app/secureops-agent.js
+
+ENV NODE_PATH=/opt/secureops-agent/node_modules
+ENV AGENT_INTERVAL_SECONDS=60
+
+CMD ["/usr/local/bin/node", "/app/secureops-agent.js"]

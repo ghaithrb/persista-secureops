@@ -1,0 +1,10 @@
+flowchart LR
+  admin["Personne : Administrateur<br/>Gère configuration et incidents"]
+  reader["Personne : Lecteur<br/>Consulte la supervision"]
+  agent["Système externe : Agent SecureOps<br/>Envoie métriques par token hôte"]
+  monitored["Systèmes supervisés<br/>Services HTTP/TCP autorisés"]
+  secureops["Système : Persista SecureOps<br/>API NestJS + Dashboard Angular + PostgreSQL"]
+  admin -->|"HTTPS/HTTP selon déploiement : UI/API"| secureops
+  reader -->|"UI/API authentifiée"| secureops
+  agent -->|"HTTP POST métriques, bearer propre à l'hôte"| secureops
+  secureops -->|"Probes HTTP/TCP"| monitored

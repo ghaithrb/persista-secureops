@@ -1,0 +1,26 @@
+sequenceDiagram
+  actor Admin
+  participant Hosts as HostsController / HostsService
+  participant Metrics as MetricsController / MetricsService
+  participant DB as PostgresRepository
+  participant Agent as secureops-agent.js
+  participant Guard as HostAgentGuard
+  participant Alerts as AlertsService
+  Admin->>Hosts: créer hôte actif (ADMIN)
+  Admin->>Metrics: POST /hosts/:id/agent-token (ADMIN)
+  Metrics->>Metrics: createOpaqueToken + SHA-256
+  Metrics->>DB: stocker agent_token_hash
+  Metrics-->>Admin: token affiché une fois
+  loop AGENT_INTERVAL_SECONDS (défaut 60 s)
+    Agent->>Agent: systeminformation CPU/mémoire/fsSize
+    Agent->>Guard: POST /hosts/:id/metrics + Bearer host token
+    Guard->>DB: vérifier hash et hôte actif
+    alt Token valide
+      Guard->>Metrics: autoriser upload
+      Metrics->>DB: INSERT metric_samples
+      Metrics->>Alerts: evaluateMetricAlerts
+      Metrics-->>Agent: succès
+    else Token invalide
+      Guard-->>Agent: 401
+    end
+  end

@@ -1,0 +1,26 @@
+    <div class="workspace">
+      <aside class="sidebar">
+        <a class="brand" routerLink="/dashboard">
+          <img class="brand-mark small" src="assets/icon.png" alt="Persista" />
+          <span><strong>Persista</strong><small>SECUREOPS</small></span>
+        </a>
+        <p class="nav-label">SUPERVISION</p>
+        <nav>
+          @for (item of navigation; track item.path) {
+            @if (!item.admin || auth.isAdmin) {
+              <a [routerLink]="item.path" routerLinkActive="active">
+                <span class="nav-icon">{{ item.icon }}</span>{{ item.label }}
+              </a>
+            }
+          }
+        </nav>
+        <div class="sidebar-footer">
+          <span class="avatar">{{ auth.user()?.username?.slice(0, 1)?.toUpperCase() }}</span>
+          <span class="user-info"><strong>{{ auth.user()?.username }}</strong>
+            <small>{{ auth.user()?.role === 'ADMIN' ? 'Administrateur' : 'Lecture seule' }}</small>
+          </span>
+          <button class="icon-button" title="Déconnexion" (click)="logout()">↗</button>
+        </div>
+      </aside>
+      <main class="main-content"><router-outlet /></main>
+    </div>

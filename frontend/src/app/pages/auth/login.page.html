@@ -1,0 +1,19 @@
+    <main class="login-page">
+      <form class="login-card" (ngSubmit)="submit()">
+        <img class="brand-mark small" src="assets/icon.png" alt="Persista" />
+        <p class="eyebrow">PERSISTA TECHNOLOGY</p>
+        <h1>SecureOps</h1>
+        <p class="muted">Connectez-vous pour accéder à la supervision.</p>
+        <label>Nom d'utilisateur
+          <input name="username" [(ngModel)]="username" autocomplete="username" required>
+        </label>
+        <label>Mot de passe
+          <input name="password" [(ngModel)]="password" type="password"
+            autocomplete="current-password" required>
+        </label>
+        @if (error) { <p class="error" role="alert">{{ error }}</p> }
+        <button class="button primary full" [disabled]="loading">
+          {{ loading ? 'Connexion...' : 'Se connecter' }}
+        </button>
+      </form>
+    </main>

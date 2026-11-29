@@ -1,0 +1,16 @@
+flowchart TD
+  start([Démarrage agent])
+  config{"Variables agent présentes<br/>et ID valide ?"}
+  collect["Lire currentLoad(), mem(), fsSize()"]
+  payload["Construire CPU, RAM, disques,<br/>availability UP et timestamp"]
+  post["POST /api/v1/hosts/:id/metrics<br/>Bearer token hôte, timeout 10 s"]
+  accepted{"HTTP succès ?"}
+  log["Journaliser échec upload"]
+  wait["Attendre intervalle<br/>(défaut 60 s, minimum 60 s)"]
+  error([Erreur configuration / arrêt])
+  start --> config
+  config -- Non --> error
+  config -- Oui --> collect --> payload --> post --> accepted
+  accepted -- Oui --> wait
+  accepted -- Non --> log --> wait
+  wait --> collect

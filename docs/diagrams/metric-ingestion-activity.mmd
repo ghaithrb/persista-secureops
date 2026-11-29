@@ -1,0 +1,14 @@
+flowchart TD
+  start([POST métriques])
+  parse["Validation globale DTO et ID hôte"]
+  guard["HostAgentGuard extrait Bearer et calcule SHA-256"]
+  valid{"Token correspond à un hôte actif ?"}
+  reject["Refuser 401"]
+  time["Valider collectedAt et interdire date future excessive"]
+  disk["Calculer disk_percent = max(disks.usagePercent), ou 0"]
+  insert["INSERT metric_samples"]
+  evaluate["AlertsService.evaluateMetricAlerts"]
+  ok["Réponse succès avec échantillon"]
+  start --> parse --> guard --> valid
+  valid -- Non --> reject
+  valid -- Oui --> time --> disk --> insert --> evaluate --> ok

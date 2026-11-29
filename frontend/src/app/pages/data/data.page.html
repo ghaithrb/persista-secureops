@@ -1,0 +1,94 @@
+    <header class="page-header">
+      <div><p class="eyebrow">PERSISTA SECUREOPS</p><h1>{{ title }}</h1>
+        <p class="muted">{{ description }}</p></div>
+      <div class="header-actions">
+        <input class="search-input" [(ngModel)]="search" placeholder="Rechercher…"
+          aria-label="Rechercher">
+        @if (kind === 'metrics') {
+          <select aria-label="Période des métriques" (change)="changeMetricsRange($event)">
+            <option value="24h">24 heures</option><option value="7d">7 jours</option>
+          </select>
+        }
+        @if (isAdmin && fields.length) {
+          <button class="button primary" (click)="openCreate()">+ Ajouter</button>
+        }
+        <button class="button secondary" (click)="load()" [disabled]="loading()">Actualiser</button>
+      </div>
+    </header>
+    @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+    @if (success()) { <div class="notice success" role="status">{{ success() }}</div> }
+
+    @if (showForm()) {
+      <form class="panel editor" (ngSubmit)="save()">
+        <div class="panel-heading"><h2>{{ editing ? 'Modifier' : 'Ajouter' }} · {{ title }}</h2>
+          <button type="button" class="icon-button" (click)="showForm.set(false)" aria-label="Fermer">×</button>
+        </div>
+        <div class="form-grid">
+          @for (field of fields; track field.name) {
+            <label>{{ field.label }}
+              @if (field.options) {
+                <select [name]="field.name" [(ngModel)]="form[field.name]" [required]="field.required ?? false">
+                  @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
+                </select>
+              } @else {
+                <input [name]="field.name" [type]="field.type || 'text'"
+                  [(ngModel)]="form[field.name]" [required]="field.required ?? false">
+              }
+            </label>
+          }
+        </div>
+        <div class="form-actions"><button type="button" class="button secondary" (click)="showForm.set(false)">Annuler</button>
+          <button class="button primary" [disabled]="loading()">{{ loading() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+        </div>
+      </form>
+    }
+
+    <section class="panel data-panel">
+      @if (loading() && !rows().length) { <div class="loading">Chargement…</div> }
+      @else if (!rows().length) { <div class="empty-state">Aucune donnée à afficher.</div> }
+      @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr>@for (column of columns(); track column) { <th>{{ label(column) }}</th> }<th>Actions</th></tr></thead>
+            <tbody>
+              @for (row of visibleRows; track row['id'] ?? $index) {
+                <tr>
+                  @for (column of columns(); track column) {
+                    <td>
+                      @if (column === 'status' || column === 'severity' || column === 'availability_status') {
+                        <secureops-status-badge [value]="value(row[column])" />
+                      } @else { {{ display(row[column]) }} }
+                    </td>
+                  }
+                  <td class="row-actions">
+                    @if (kind === 'incidents' && isAdmin && value(row['status']) !== 'RESOLVED') {
+                      @if (value(row['status']) === 'OPEN') { <button class="text-button" (click)="incidentAction(row, 'acknowledge')">Reconnaître</button> }
+                      <button class="text-button" (click)="incidentAction(row, 'resolve')">Résoudre</button>
+                    }
+                    @if (kind === 'rules' && isAdmin) {
+                      <button class="text-button" (click)="toggle(row)">Basculer</button>
+                      <button class="text-button danger-text" (click)="remove(row)">Supprimer</button>
+                    }
+                    @if (kind === 'hosts' && isAdmin) {
+                      <button class="text-button" (click)="edit(row)">Modifier</button>
+                      <button class="text-button danger-text" (click)="remove(row)">Supprimer</button>
+                    }
+                    @if (kind === 'services' && isAdmin) {
+                      <button class="text-button" (click)="edit(row)">Modifier</button>
+                      <button class="text-button danger-text" (click)="remove(row)">Supprimer</button>
+                    }
+                    @if (kind === 'users' && isAdmin) {
+                      <select aria-label="Rôle utilisateur" [value]="value(row['role'])"
+                        (change)="changeRole(row, $event)">
+                        <option value="ADMIN">ADMIN</option><option value="READ_ONLY">READ_ONLY</option>
+                      </select>
+                      <button class="text-button danger-text" (click)="remove(row)">Supprimer</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>

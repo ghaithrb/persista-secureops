@@ -1,0 +1,18 @@
+flowchart TD
+  start([Login])
+  input["Valider LoginDto"]
+  lookup["Chercher utilisateur"]
+  exists{"Utilisateur présent et mot de passe valide ?"}
+  upgrade{"Hash legacy scrypt ?"}
+  rehash["Mettre à niveau le hash avec bcrypt"]
+  session["Créer refresh opaque et stocker son hash"]
+  jwt["Créer JWT access"]
+  response["Renvoyer user/access JWT<br/>et poser cookie refresh"]
+  deny["Réponse Unauthorized"]
+  end([Fin])
+  start --> input --> lookup --> exists
+  exists -- Non --> deny --> end
+  exists -- Oui --> upgrade
+  upgrade -- Oui --> rehash --> session
+  upgrade -- Non --> session
+  session --> jwt --> response --> end
